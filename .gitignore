@@ -1,0 +1,11 @@
+**/bin/
+**/obj/
+.vs/
+*.user
+*.suo
+*.pfx
+.env
+TestResults/
+*.mdf
+*.ldf
+secrets.json

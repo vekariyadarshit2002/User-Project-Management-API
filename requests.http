@@ -1,0 +1,119 @@
+@base = https://localhost:7167
+@adminPassword = REPLACE_WITH_LOCAL_SEED_PASSWORD
+@adminToken = REPLACE_WITH_ADMIN_ACCESS_TOKEN
+@userToken = REPLACE_WITH_USER_ACCESS_TOKEN
+@userId = 2
+@projectId = 1
+
+### 1. Login as admin (copy accessToken to adminToken)
+POST {{base}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@example.com",
+  "password": "{{adminPassword}}"
+}
+
+### 2. Create user (replace userId with returned id)
+POST {{base}}/api/users
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "name": "Demo User",
+  "email": "demo@example.com",
+  "password": "ExampleOnly!1234",
+  "role": "User"
+}
+
+### 3. Filter users
+GET {{base}}/api/users?page=1&pageSize=10&role=User&search=demo
+Authorization: Bearer {{adminToken}}
+
+### 4. Update user
+PUT {{base}}/api/users/{{userId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "name": "Demo Developer",
+  "email": "demo@example.com",
+  "role": "User"
+}
+
+### 5. Create project (replace projectId with returned id)
+POST {{base}}/api/projects
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "name": "ERP Inventory",
+  "description": "Inventory and stock reporting",
+  "status": "Active"
+}
+
+### 6. Update project
+PUT {{base}}/api/projects/{{projectId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "name": "ERP Inventory",
+  "description": "Inventory and stock reporting",
+  "status": "OnHold"
+}
+
+### 7. Assign user (repeat returns 204)
+PUT {{base}}/api/projects/{{projectId}}/users/{{userId}}
+Authorization: Bearer {{adminToken}}
+
+### 8. Login as regular user (copy accessToken to userToken)
+POST {{base}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "demo@example.com",
+  "password": "ExampleOnly!1234"
+}
+
+### 9. List assigned projects
+GET {{base}}/api/projects?page=1&pageSize=10&status=OnHold
+Authorization: Bearer {{userToken}}
+
+### 10. User cannot manage users (403)
+GET {{base}}/api/users
+Authorization: Bearer {{userToken}}
+
+### 11. Missing token (401)
+GET {{base}}/api/projects
+
+### 12. Duplicate email (409)
+POST {{base}}/api/users
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "name": "Duplicate Demo",
+  "email": "DEMO@example.com",
+  "password": "ExampleOnly!1234",
+  "role": "User"
+}
+
+### 13. Bad input (400)
+POST {{base}}/api/users
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "name": "",
+  "email": "invalid",
+  "password": "short"
+}
+
+### 14. Soft delete (204)
+DELETE {{base}}/api/users/{{userId}}
+Authorization: Bearer {{adminToken}}
+
+### 15. Deleted user's previously valid token (401)
+GET {{base}}/api/projects
+Authorization: Bearer {{userToken}}
